@@ -1,0 +1,29 @@
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Read-Only Library</title>
+  <style>
+    body{font-family: Arial, sans-serif; margin:40px;}
+    .book{border:1px solid #ddd;padding:12px;margin-bottom:10px;border-radius:6px;}
+    a.button{display:inline-block;padding:8px 12px;background:#2b6; color:white;text-decoration:none;border-radius:4px;}
+  </style>
+</head>
+<body>
+  <h1 style="text-align:center">Read-Only Library</h1>
+  <p style="text-align:center"><strong>Olasunkanmi Hammed.A (07033465954)</strong></p>
+  <p style="text-align:center"><a href="{{ url_for('admin_login') }}">Admin login</a></p>
+  <hr>
+  {% if books %}
+    {% for b in books %}
+      <div class="book">
+        <h3>{{ b.title }}</h3>
+        <a class="button" href="{{ url_for('reader', book_id=b.id) }}">Open reader</a>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p>No books uploaded yet.</p>
+  {% endif %}
+</body>
+</html>

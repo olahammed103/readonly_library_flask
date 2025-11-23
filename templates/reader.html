@@ -1,0 +1,76 @@
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Reader - {{ book.title }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- pdf.js from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.8.162/pdf.min.js"></script>
+  <style>
+    body{font-family: Arial, sans-serif; margin:0; padding:0; background:#f6f6f6;}
+    header{background:#fff;padding:16px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.08);position:sticky;top:0;z-index:10;}
+    #viewerContainer{width:100%;height:calc(100vh - 84px);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:16px;}
+    .canvasPage{box-shadow:0 2px 8px rgba(0,0,0,0.12);margin-bottom:12px;}
+    /* disable selection and dragging */
+    *{user-select:none;-webkit-user-select:none; -ms-user-select:none;}
+    img, canvas { -webkit-user-drag: none; user-drag: none; }
+    /* overlay to catch clicks / selection */
+    .blocker{position:fixed;left:0;right:0;top:0;bottom:0;pointer-events:none;}
+    /* small footer */
+    footer{padding:8px;text-align:center;font-size:12px;color:#666;}
+    /* center heading text */
+    .center-heading{font-weight:bold;}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="center-heading">Olasunkanmi Hammed.A (07033465954)</div>
+    <div style="margin-top:6px;">{{ book.title }}</div>
+  </header>
+
+  <div id="viewerContainer"></div>
+
+  <footer>Reading only — copying & downloading disabled by viewer controls.</footer>
+
+  <script>
+    // Prevent right-click
+    document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+    // Prevent common key shortcuts: Ctrl+S, Ctrl+P, Ctrl+U, Ctrl+Shift+I, Ctrl+Shift+J, F12
+    document.addEventListener('keydown', function(e){
+      if (e.ctrlKey && (e.key==='s' || e.key==='p' || e.key==='u')) e.preventDefault();
+      if (e.ctrlKey && e.shiftKey && (e.key==='I' || e.key==='J')) e.preventDefault();
+      if (e.key==='F12') e.preventDefault();
+    });
+
+    // Load PDF pages using pdf.js and render to canvases (so text isn't selectable and browser download is less obvious)
+    const url = "{{ url_for('pdf_file', book_id=book.id) }}";
+    const container = document.getElementById('viewerContainer');
+
+    const cm = window["pdfjsLib"];
+    cm.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.8.162/pdf.worker.min.js";
+
+    (async function(){
+      try {
+        const loadingTask = cm.getDocument(url);
+        const pdf = await loadingTask.promise;
+        for(let i=1;i<=pdf.numPages;i++){
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({scale:1.5});
+          const canvas = document.createElement("canvas");
+          canvas.className = "canvasPage";
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext('2d');
+          await page.render({canvasContext: ctx, viewport: viewport}).promise;
+          container.appendChild(canvas);
+        }
+      } catch(err) {
+        container.innerHTML = "<p style='color:red;padding:20px;'>Failed to load document.</p>";
+        console.error(err);
+      }
+    })();
+  </script>
+</body>
+</html>
